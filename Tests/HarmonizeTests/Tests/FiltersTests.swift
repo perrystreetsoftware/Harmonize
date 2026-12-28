@@ -84,6 +84,16 @@ final class FiltersTests: XCTestCase {
 
     }
 
+    func testWithoutNameExcludesOnlyTheExactName() throws {
+        let classes = Harmonize.on(source: """
+        class ViewModel {}
+        class BaseViewModel {}
+        """).classes()
+
+        XCTAssertEqual(classes.withoutName("BaseViewModel").map(\.name), ["ViewModel"])
+        XCTAssertEqual(classes.withoutName("ViewModel").map(\.name), ["BaseViewModel"])
+    }
+
     func testInheritanceProvidingFilters() throws {
         let scope = Harmonize.productionCode().on("Fixtures/Filters/Inheritance")
 
