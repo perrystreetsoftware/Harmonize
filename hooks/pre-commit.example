@@ -82,6 +82,7 @@ if git diff --cached --name-only --diff-filter=ADMR -- "$RULES_PACKAGE/Tests/*.s
   else
     echo "pre-commit: WARNING: the harmonize-skills tool does not exist. The hook did not regenerate the skill." >&2
     echo "pre-commit: set HARMONIZE_VERSION and HARMONIZE_SKILLS_SHA256 in the hook, or build the generator from the repository root. The first build takes some minutes:" >&2
+    echo "  mkdir -p $SKILLS_DIR" >&2
     echo "  swift package --package-path $RULES_PACKAGE --allow-writing-to-package-directory --allow-writing-to-directory $SKILLS_DIR harmonize-skills" >&2
   fi
 fi
