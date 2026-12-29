@@ -282,9 +282,10 @@ Harmonize includes a Swift package command plugin. It generates one agent skill 
      name: harmonize          # the skill folder and the skill name (default)
    ```
 
-2. Run the plugin from the repository root. The `--allow-writing-to-directory` value must match the `output` key:
+2. Run the plugin from the repository root. Create the output folder first, because SwiftPM does not let the plugin create its parent folder. The `--allow-writing-to-directory` value must match the `output` key:
 
    ```bash
+   mkdir -p .agents/skills
    swift package --package-path <rules-package> \
      --allow-writing-to-package-directory --allow-writing-to-directory .agents/skills \
      harmonize-skills

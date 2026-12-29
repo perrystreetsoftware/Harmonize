@@ -270,6 +270,8 @@ public enum SkillsEmitter {
         var summary = WriteSummary()
         let produced = Set(files.map(\.relativePath))
 
+        try createOutputDirectory(config.skillsOutput)
+
         for file in files {
             let components = file.relativePath.split(separator: "/")
             guard !components.isEmpty, !file.relativePath.hasPrefix("/"), !components.contains("..") else {
@@ -310,6 +312,19 @@ public enum SkillsEmitter {
             removeEmptyDirectories(under: referencesDirectory)
         }
         return summary
+    }
+
+    /// SwiftPM only lets the plugin write inside the folder of `--allow-writing-to-directory`.
+    /// The plugin cannot create the parent of that folder, so the user must do it.
+    private static func createOutputDirectory(_ directory: URL) throws {
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        } catch {
+            throw HarmonizeSkillsError("""
+            cannot create the output folder. Create it with `mkdir -p "\(directory.path)"` and run the command again. \
+            The value of `--allow-writing-to-directory` must be this folder. (\(error.localizedDescription))
+            """)
+        }
     }
 
     private static func removeEmptyDirectories(under directory: URL) {
