@@ -81,21 +81,18 @@ internal final class GetFiles {
         inclusions: [String],
         exclusions: [String]
     ) -> [SwiftSourceCode] {
-        let urls = FileManager.default.enumerator(
-            at: url,
-            includingPropertiesForKeys: nil,
-            options: [.skipsHiddenFiles]
-        )?
-        .compactMap { $0 as? URL }
-        .filter {
-            includes(
-                file: $0,
-                basePath: url,
-                inclusions: inclusions,
-                exclusions: config.excludePaths + exclusions
-            )
-        } ?? []
-        
+        let baseComponents = url.standardizedFileURL.pathComponents
+        let urls = DirectoryListing.of(url).swiftFiles
+            .filter {
+                includes(
+                    file: $0,
+                    baseComponents: baseComponents,
+                    inclusions: inclusions,
+                    exclusions: config.excludePaths + exclusions
+                )
+            }
+            .map(\.url)
+
         guard !urls.isEmpty else { return [] }
         
         var files = [SwiftSourceCode]()
@@ -114,29 +111,25 @@ internal final class GetFiles {
     }
     
     private func includes(
-        file: URL,
-        basePath: URL,
+        file: DirectoryListing.SwiftFile,
+        baseComponents: [String],
         inclusions: [String],
         exclusions: [String]
     ) -> Bool {
-        guard !file.hasDirectoryPath, file.pathExtension == "swift" else { return false }
-        
-        let baseComponents = basePath.standardizedFileURL.pathComponents
-        let fileComponents = file.standardizedFileURL.pathComponents
-        let relativeComponents = fileComponents.starts(with: baseComponents)
-            ? Array(fileComponents.dropFirst(baseComponents.count))
-            : fileComponents
+        let relativeComponents = file.pathComponents.starts(with: baseComponents)
+            ? Array(file.pathComponents.dropFirst(baseComponents.count))
+            : file.pathComponents
         
         func fileOrParentIsContainedInArray(array: [String]) -> Bool {
             array.contains { element in
                 if element.hasSuffix(".swift") {
-                    return element == file.lastPathComponent
+                    return element == file.url.lastPathComponent
                 }
                 if element.hasSuffix("*") {
                     let regexPattern = "^" + NSRegularExpression.escapedPattern(for: element)
                         .replacingOccurrences(of: "\\*", with: ".*") + "$"
 
-                    return file.lastPathComponent.range(of: regexPattern, options: .regularExpression) != nil
+                    return file.url.lastPathComponent.range(of: regexPattern, options: .regularExpression) != nil
                 }
 
                 return relativeComponents.contains { $0.hasSuffix(element) }
@@ -162,26 +155,16 @@ internal final class GetFiles {
         in directory: URL,
         containing pathComponent: String
     ) -> [URL] {
-        guard let enumerator = FileManager.default.enumerator(
-            at: directory,
-            includingPropertiesForKeys: [.isDirectoryKey],
-            options: [.skipsHiddenFiles]
-        )
-        else { return [] }
-        
         var folders = [URL]()
-        
-        for case let url as URL in enumerator {
-            let isDirectory = try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory
-            
-            if isDirectory ?? false {
-                if url.pathComponents.joined(separator: "/").contains(pathComponent) {
-                    folders.append(url)
-                    enumerator.skipDescendants()
-                }
+
+        for folder in DirectoryListing.of(directory).folders {
+            let isInsideLastMatch = folders.last.map { folder.pathComponents.starts(with: $0.pathComponents) } ?? false
+
+            if !isInsideLastMatch, folder.pathComponents.joined(separator: "/").contains(pathComponent) {
+                folders.append(folder)
             }
         }
-        
+
         return folders
     }
 }
