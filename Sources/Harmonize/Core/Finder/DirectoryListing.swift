@@ -21,8 +21,8 @@ import Foundation
 
 /// The Swift files and the folders below a directory, without hidden items.
 ///
-/// Many scopes start from the same directory. Each directory is read from the disk once per run,
-/// so a new scope only filters the listing.
+/// Many scopes start from the same directory or from a folder inside it. A listing is reused for both,
+/// so a new scope rarely reads the disk again.
 internal struct DirectoryListing {
     struct SwiftFile {
         let url: URL
@@ -43,9 +43,25 @@ internal struct DirectoryListing {
 
         if let listing = listings[directory.path] { return listing }
 
-        let listing = DirectoryListing(directory)
+        let listing = listings.values.lazy.compactMap { $0.listing(of: directory) }.first ?? DirectoryListing(directory)
         listings[directory.path] = listing
         return listing
+    }
+
+    /// The items of this listing that are inside the given folder, or nil if the listing does not contain it.
+    private func listing(of folder: URL) -> DirectoryListing? {
+        guard folders.contains(where: { $0.path == folder.path }) else { return nil }
+
+        let prefix = folder.path + "/"
+        return DirectoryListing(
+            swiftFiles: swiftFiles.filter { $0.url.path.hasPrefix(prefix) },
+            folders: folders.filter { $0.path.hasPrefix(prefix) }
+        )
+    }
+
+    private init(swiftFiles: [SwiftFile], folders: [URL]) {
+        self.swiftFiles = swiftFiles
+        self.folders = folders
     }
 
     private init(_ directory: URL) {
