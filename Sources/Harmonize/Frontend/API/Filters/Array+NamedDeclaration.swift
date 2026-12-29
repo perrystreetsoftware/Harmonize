@@ -68,7 +68,7 @@ public extension Array where Element: Declaration & NamedDeclaration {
     /// - parameter name: name to exclude.
     /// - returns: An array containing the elements satisfying the given predicate.
     func withoutName(_ name: String) -> [Element] {
-        withoutName(name.contains)
+        withoutName([name])
     }
     
     /// Filters the array to include only elements whose names end with any of the specified suffixes.
