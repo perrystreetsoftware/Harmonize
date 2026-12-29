@@ -61,6 +61,7 @@ If the project has a generated `harmonize` skill, use it before you write code. 
 The skill is generated from the rule sources. The generator does not build or run the tests:
 
 ```bash
+mkdir -p <skills-dir>
 swift package --package-path <rules-package> -Xswiftc -O --allow-writing-to-package-directory \
   --allow-writing-to-directory <skills-dir> harmonize-skills
 ```
