@@ -135,6 +135,19 @@ The rules are unit tests. Run them with `swift test` or with `xcodebuild test`:
 - A standalone rules package: `swift test --package-path <rules-package>`.
 - Rules in an Xcode workspace: `xcodebuild test -scheme <scheme> -destination 'platform=macOS'`.
 
+#### Make the rules run faster
+
+Harmonize reads your code with [swift-syntax](https://github.com/swiftlang/swift-syntax), which is slow in a debug build. Turn on compiler optimization to make the rules run faster:
+
+- With `swift test`: `swift test --package-path <rules-package> -Xswiftc -O`.
+- With `xcodebuild`: add `SWIFT_OPTIMIZATION_LEVEL=-O` to the end of the command. This applies to every target in the scheme, so use a scheme that only has your lint rules.
+
+In an app with about 6,500 Swift files, `-Xswiftc -O` reduced the run from 53 to 27 seconds. The first build is slower: it went from 25 to 37 seconds. In a small project, the run is already short, so the difference is small.
+
+Always use the same flags for the same build folder. When the flags change, SwiftPM builds everything again. This includes the `swift package` command that [generates the skill](#generate-the-skill): add `-Xswiftc -O` before `harmonize-skills`. If you also run the rules without optimization, give one of the two its own folder with `--scratch-path`.
+
+Do not use `-c release` for this. The rules run a little faster, but the first build takes much longer.
+
 ## Installation
 
 ### Swift Package Manager (SPM)

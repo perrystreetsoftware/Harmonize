@@ -21,11 +21,12 @@ Run from the repository root. Send the log to a file. Request the JSON report wi
 ```bash
 rm -rf .harmonize-out && mkdir -p .harmonize-out
 HARMONIZE_VIOLATIONS_FILE="$PWD/.harmonize-out/violations.json" \
-swift test --package-path <rules-package> > .harmonize-out/test.log 2>&1
+swift test --package-path <rules-package> -Xswiftc -O > .harmonize-out/test.log 2>&1
 echo "exit code: $?"
 ```
 
-- To run one rule, add `--filter <RuleTestClassName>` to the `swift test` command. This does not work for Quick specs on macOS. A Quick spec is a rule class that extends `QuickSpec`. With Quick specs, `--filter` selects no tests, and `swift test --parallel` skips them without an error. Build the tests with `swift build --build-tests`, find the bundle in `swift build --show-bin-path`, and run `xcrun xctest -XCTest <Module>.<RuleTestClassName> <bundle>`. With `xcodebuild`, use `-only-testing:<Module>/<RuleTestClassName>`.
+- `-Xswiftc -O` turns on compiler optimization, so the rules run faster. Pass it to every `swift test`, `swift build` and `swift package` command. If you change the flags, the next command builds everything again. If the project already runs the rules without this flag, leave it out of all the commands. With `xcodebuild`, add `SWIFT_OPTIMIZATION_LEVEL=-O` instead.
+- To run one rule, add `--filter <RuleTestClassName>` to the `swift test` command. This does not work for Quick specs on macOS. A Quick spec is a rule class that extends `QuickSpec`. With Quick specs, `--filter` selects no tests, and `swift test --parallel` skips them without an error. Build the tests with `swift build --package-path <rules-package> --build-tests -Xswiftc -O`, find the bundle in `swift build --package-path <rules-package> --show-bin-path`, and run `xcrun xctest -XCTest <Module>.<RuleTestClassName> <bundle>`. With `xcodebuild`, use `-only-testing:<Module>/<RuleTestClassName>`.
 - With `xcodebuild`, name the variable `TEST_RUNNER_HARMONIZE_VIOLATIONS_FILE`. The prefix makes the variable reach the test process.
 - Always pass an absolute path for the output file.
 - One run can have several test processes, for example Swift Testing tests or parallel workers. They all add their entries to the one file. Delete the output folder before each run, as the command above does. Harmonize recognizes the processes of one run by their parent process, so a file from an earlier run can keep old entries. To get one file per process instead, end the path with a slash: `HARMONIZE_VIOLATIONS_FILE="$PWD/.harmonize-out/"`. Each process then writes its own `violations-<pid>.json` file. Read all of them.
@@ -60,7 +61,7 @@ If the project has a generated `harmonize` skill, use it before you write code. 
 The skill is generated from the rule sources. The generator does not build or run the tests:
 
 ```bash
-swift package --package-path <rules-package> --allow-writing-to-package-directory \
+swift package --package-path <rules-package> -Xswiftc -O --allow-writing-to-package-directory \
   --allow-writing-to-directory <skills-dir> harmonize-skills
 ```
 
