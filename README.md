@@ -164,7 +164,7 @@ xcodebuild test -scheme <scheme> -destination 'platform=macOS' \
 - Use the same path for the JSON file in every run. When an environment variable changes, `xcodebuild` resolves the packages again, which adds a few seconds.
 - Xcode splits the rules by test class. If all your rules are in one class, they still run one after the other.
 
-With `swift test`, you do not need an option. Swift Testing already runs the rules in parallel. In version 2.0.0-beta.3 and earlier, a run with many Swift Testing rules can hang; add `--no-parallel` there. Do not use `--parallel` with XCTest or Quick: XCTest rules get slower, because each test starts its own process, and Quick rules on macOS are skipped without an error.
+With `swift test`, you do not need an option: Swift Testing already runs the rules in parallel. Do not use `--parallel` with XCTest or Quick: XCTest rules get slower, because each test starts its own process, and Quick rules on macOS are skipped without an error.
 
 #### Benchmark
 
