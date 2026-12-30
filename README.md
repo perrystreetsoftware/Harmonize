@@ -137,16 +137,46 @@ The rules are unit tests. Run them with `swift test` or with `xcodebuild test`:
 
 #### Make the rules run faster
 
-Harmonize reads your code with [swift-syntax](https://github.com/swiftlang/swift-syntax), which is slow in a debug build. Turn on compiler optimization to make the rules run faster:
+Harmonize reads your code with [swift-syntax](https://github.com/swiftlang/swift-syntax), which is slow in a debug build. Turn on compiler optimization to run the rules about 1.7x faster ([benchmark](#benchmark)):
 
 - With `swift test`: `swift test --package-path <rules-package> -Xswiftc -O`.
 - With `xcodebuild`: add `SWIFT_OPTIMIZATION_LEVEL=-O` to the end of the command. This applies to every target in the scheme, so use a scheme that only has your lint rules.
 
-In an app with about 6,500 Swift files, `-Xswiftc -O` reduced the run from 53 to 27 seconds. The first build is slower: it went from 25 to 37 seconds. In a small project, the run is already short, so the difference is small.
+The first build takes longer with optimization. In a small project, the run is already short, so the difference is small.
 
 Always use the same flags for the same build folder. When the flags change, SwiftPM builds everything again. This includes the `swift package` command that [generates the skill](#generate-the-skill): add `-Xswiftc -O` before `harmonize-skills`. If you also run the rules without optimization, give one of the two its own folder with `--scratch-path`.
 
 Do not use `-c release` for this. The rules run a little faster, but the first build takes much longer.
+
+#### Run the rules in parallel
+
+With `xcodebuild`, Xcode can split the rules between several processes. Together with optimization, this is about 3.6x faster than the default:
+
+```bash
+rm -rf .harmonize-out && mkdir -p .harmonize-out
+TEST_RUNNER_HARMONIZE_VIOLATIONS_FILE="$PWD/.harmonize-out/violations.json" \
+xcodebuild test -scheme <scheme> -destination 'platform=macOS' \
+  -parallel-testing-enabled YES -parallel-testing-worker-count 6 \
+  SWIFT_OPTIMIZATION_LEVEL=-O
+```
+
+- Read the violations from `violations.json`. In parallel, the `xcodebuild` output only shows which tests failed, without the file and the line. The JSON file has the violations of all the processes.
+- Use the same path for the JSON file in every run. When an environment variable changes, `xcodebuild` resolves the packages again, which adds a few seconds.
+- Xcode splits the rules by test class. If all your rules are in one class, they still run one after the other.
+
+With `swift test`, you do not need an option. Swift Testing already runs the rules in parallel. In version 2.0.0-beta.3 and earlier, a run with many Swift Testing rules can hang; add `--no-parallel` there. Do not use `--parallel` with XCTest or Quick: XCTest rules get slower, because each test starts its own process, and Quick rules on macOS are skipped without an error.
+
+#### Benchmark
+
+505 lint rule tests on an iOS app with about 7,000 Swift files:
+
+| `xcodebuild test` | Time | |
+| --- | --- | --- |
+| Default | 48.7 s | 1.0x |
+| `SWIFT_OPTIMIZATION_LEVEL=-O` | 28.7 s | 1.7x |
+| `SWIFT_OPTIMIZATION_LEVEL=-O` and 6 processes | **13.6 s** | **3.6x** |
+
+Median of 3 runs on an Apple M5 Max (18 cores) with Xcode 27.3. The build time is not included. Results depend on your project and your machine.
 
 ## Installation
 
