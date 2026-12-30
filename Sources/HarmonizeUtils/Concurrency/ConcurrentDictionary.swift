@@ -21,12 +21,12 @@ import Foundation
 
 /// A thread-safe, generic dictionary that allows concurrent read and write operations.
 ///
-/// The dictionary uses a `DispatchQueue` with a barrier for writes, ensuring that data
-/// integrity is maintained during concurrent access.
+/// Every access takes a lock. A dispatch queue with barrier writes can hang here: when many
+/// tests run at once, every thread waits to read and none is left to run the pending write.
 ///
 package final class ConcurrentDictionary<Key: Hashable, Value> {
     private var elements: [Key: Value] = [:]
-    private let queue = DispatchQueue(label: "harmonize.concurrentdic.queue", attributes: .concurrent)
+    private let lock = NSLock()
     
     public init() {}
     
@@ -41,27 +41,27 @@ package final class ConcurrentDictionary<Key: Hashable, Value> {
     
     // Removes the given key and its value from the dictionary.
     public func removeValue(forKey key: Key) -> Value? {
-        return queue.sync(flags: .barrier) {
+        return lock.withLock {
             elements.removeValue(forKey: key)
         }
     }
     
     // Removes all elements from the dictionary.
     public func removeAll() {
-        queue.async(flags: .barrier) {
-            self.elements.removeAll()
+        lock.withLock {
+            elements.removeAll()
         }
     }
     
     private func getValue(key: Key) -> Value? {
-        queue.sync {
+        lock.withLock {
             elements[key]
         }
     }
     
     private func setValue(key: Key, value: Value?) {
-        queue.async(flags: .barrier) {
-            self.elements[key] = value
+        lock.withLock {
+            elements[key] = value
         }
     }
 }

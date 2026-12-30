@@ -117,4 +117,20 @@ final class ConcurrentDictionaryTests: XCTestCase {
         dictionary[0] = 42
         XCTAssertEqual(dictionary[0], 42)
     }
+
+    func testManyThreadsWritingAndReadingAtOnceDoNotHang() {
+        let dictionary = ConcurrentDictionary<Int, Int>()
+        let finished = expectation(description: "Every write and read finished")
+        finished.expectedFulfillmentCount = 1024
+
+        for key in 0..<1024 {
+            DispatchQueue.global().async {
+                dictionary[key] = key
+                XCTAssertEqual(dictionary[key], key)
+                finished.fulfill()
+            }
+        }
+
+        wait(for: [finished], timeout: 10)
+    }
 }
