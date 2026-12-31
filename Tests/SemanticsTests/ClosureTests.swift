@@ -27,6 +27,25 @@ final class ClosuresTests: XCTestCase {
     
             executeWithReturnValue { param -> Bool in param.contains("true") }
         }
+
+        public func callWithArguments() {
+            publisher
+                .handleEvents(
+                    receiveOutput: { output in self.name = output },
+                    receiveCompletion: { [weak self] completion in self?.finish(completion) }
+                )
+                .sink { value in print(value) }
+
+            execute(1, action: { argument in nested(action: { inner in print(inner) }) })
+
+            animate { animation in print(animation) } completion: { finished in print(finished) }
+
+            execute(1, action: finish)
+        }
+
+        public func callWithSelfInArgument() {
+            execute(action: { self.finish() })
+        }
     }
     """.parsed()
     
@@ -89,5 +108,24 @@ final class ClosuresTests: XCTestCase {
         let capturesUnownedSelf = closures.contains { $0.isCapturingUnowned(valueOf: "self") }
         
         XCTAssertTrue(capturesSelf && capturesWeakSelf && capturesUnownedSelf)
+    }
+
+    func testClosuresIncludesClosuresPassedAsArguments() throws {
+        let function = visitor.classes.first!.functions[1]
+        XCTAssertEqual(
+            ["output", "completion", "value", "argument", "animation", "finished"],
+            function.closures().flatMap(\.parameters)
+        )
+    }
+
+    func testClosuresByNameIncludesClosuresPassedAsArguments() throws {
+        let function = visitor.classes.first!.functions[1]
+        XCTAssertEqual(["argument"], function.closures(named: "execute").flatMap(\.parameters))
+        XCTAssertEqual(["inner"], function.closures(named: "nested").flatMap(\.parameters))
+    }
+
+    func testFindsSelfReferenceInClosurePassedAsArgument() throws {
+        let function = visitor.classes.first!.functions[2]
+        XCTAssertTrue(function.hasAnyClosureWithSelfReference)
     }
 }

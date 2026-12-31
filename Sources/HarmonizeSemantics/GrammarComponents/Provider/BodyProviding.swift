@@ -133,13 +133,15 @@ extension BodyProviding {
         var result: [Closure] = []
 
         for functionCall in functionCalls {
-            if functionCall.call == name, let closure = functionCall.closure {
-                result.append(closure)
+            let closures = functionCall.ownClosures
+
+            if functionCall.call == name {
+                result.append(contentsOf: closures)
             }
             
             let nestedClosures = traverseClosures(
                 name: name,
-                functionCall.closure?.functionCalls ?? []
+                closures.flatMap(\.functionCalls)
             )
             
             result.append(contentsOf: nestedClosures)
