@@ -58,10 +58,11 @@ public struct FunctionCall: DeclarationDecoration, SyntaxNodeProviding, SourceCo
         return calls.isEmpty ? [] : calls + [self]
     }
 
-    /// Returns all closures present in this function call if it is an inlined function call expression, or its single closure if any.
-    /// This will return empty if this function has no trailing closure at all.
+    /// Returns all closures present in this function call and in the calls chained before it, if any.
+    /// It includes closures passed as arguments, trailing closures and additional trailing closures, in source order.
+    /// This will return empty if none of the calls has a closure.
     public var inlineClosures: [Closure] {
-        (internalInlineCalls.map(\.closure) + [closure]).compactMap { $0 }
+        callChain.flatMap(\.ownClosures)
     }
 
     /// The name of the function or expression called inlined.
@@ -118,7 +119,24 @@ public struct FunctionCall: DeclarationDecoration, SyntaxNodeProviding, SourceCo
 
     /// The additional trailing closure of the function call, if any.
     public var additionalClosures: [Closure] {
-        node.additionalTrailingClosures.compactMap { Closure(node: $0.closure) }
+        node.additionalTrailingClosures.map {
+            Closure(node: $0.closure, sourceCodeLocation: sourceCodeLocation)
+        }
+    }
+
+    /// The calls chained before this one, followed by this one. It has a single element if there is no chain.
+    internal var callChain: [FunctionCall] {
+        internalInlineCalls + [self]
+    }
+
+    /// All closures given to this function call, either as an argument or as a trailing closure, in source order.
+    /// It does not include the closures of other calls chained to this one.
+    internal var ownClosures: [Closure] {
+        let argumentClosures = node.arguments.compactMap {
+            Closure(node: $0.expression.as(ClosureExprSyntax.self), sourceCodeLocation: sourceCodeLocation)
+        }
+
+        return argumentClosures + [closure].compactMap { $0 } + additionalClosures
     }
 
     /// - Returns: if the given function call is a trailing closure.
@@ -133,10 +151,7 @@ public struct FunctionCall: DeclarationDecoration, SyntaxNodeProviding, SourceCo
 
     /// - Returns: true if the given function call has a closure with self reference.
     public var hasClosureWithSelfReference: Bool {
-        let hasSelfRefInClosure = closure?.hasSelfReference ?? false
-        let hasSelfRefInAdditionalClosure = additionalClosures.contains(where: \.hasSelfReference)
-        let hasSelfRefInInlineCalls = internalInlineCalls.contains(where: \.hasClosureWithSelfReference)
-        return hasSelfRefInClosure || hasSelfRefInAdditionalClosure || hasSelfRefInInlineCalls
+        inlineClosures.contains(where: \.hasSelfReference)
     }
 
     public var tokens: [Token] {

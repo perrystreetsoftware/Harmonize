@@ -79,7 +79,7 @@ fileprivate extension Array where Element == FunctionCall {
 
         while let current = stack.popLast() {
             result.append(current)
-            stack.append(contentsOf: current.functionCalls)
+            stack.append(contentsOf: current.inlineClosures.flatMap(\.functionCalls))
         }
 
         return result
