@@ -46,6 +46,13 @@ final class ClosuresTests: XCTestCase {
         public func callWithSelfInArgument() {
             execute(action: { self.finish() })
         }
+
+        public func callWithNestedCalls() {
+            publisher
+                .map { callInChainedClosure() }
+                .handleEvents(receiveOutput: { nested(action: { callInArgument() }) })
+                .sink { callInTrailingClosure() } receiveValue: { callInAdditionalClosure() }
+        }
     }
     """.parsed()
     
@@ -127,5 +134,14 @@ final class ClosuresTests: XCTestCase {
     func testFindsSelfReferenceInClosurePassedAsArgument() throws {
         let function = visitor.classes.first!.functions[2]
         XCTAssertTrue(function.hasAnyClosureWithSelfReference)
+    }
+
+    func testInvokesIncludingClosuresFindsCallsInEveryClosure() throws {
+        let function = visitor.classes.first!.functions[3]
+        XCTAssertTrue(function.invokes("callInArgument", includeClosures: true))
+        XCTAssertTrue(function.invokes("callInChainedClosure", includeClosures: true))
+        XCTAssertTrue(function.invokes("callInTrailingClosure", includeClosures: true))
+        XCTAssertTrue(function.invokes("callInAdditionalClosure", includeClosures: true))
+        XCTAssertFalse(function.invokes("callInArgument"))
     }
 }
