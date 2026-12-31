@@ -62,7 +62,7 @@ public struct FunctionCall: DeclarationDecoration, SyntaxNodeProviding, SourceCo
     /// It includes closures passed as arguments, trailing closures and additional trailing closures, in source order.
     /// This will return empty if none of the calls has a closure.
     public var inlineClosures: [Closure] {
-        (internalInlineCalls + [self]).flatMap(\.ownClosures)
+        callChain.flatMap(\.ownClosures)
     }
 
     /// The name of the function or expression called inlined.
@@ -122,6 +122,11 @@ public struct FunctionCall: DeclarationDecoration, SyntaxNodeProviding, SourceCo
         node.additionalTrailingClosures.map {
             Closure(node: $0.closure, sourceCodeLocation: sourceCodeLocation)
         }
+    }
+
+    /// The calls chained before this one, followed by this one. It has a single element if there is no chain.
+    internal var callChain: [FunctionCall] {
+        internalInlineCalls + [self]
     }
 
     /// All closures given to this function call, either as an argument or as a trailing closure, in source order.

@@ -132,7 +132,7 @@ extension BodyProviding {
     private func traverseClosures(name: String, _ functionCalls: [FunctionCall]) -> [Closure] {
         var result: [Closure] = []
 
-        for functionCall in functionCalls {
+        for functionCall in functionCalls.flatMap(\.callChain) {
             let closures = functionCall.ownClosures
 
             if functionCall.call == name {

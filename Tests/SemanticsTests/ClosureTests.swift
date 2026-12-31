@@ -131,6 +131,16 @@ final class ClosuresTests: XCTestCase {
         XCTAssertEqual(["inner"], function.closures(named: "nested").flatMap(\.parameters))
     }
 
+    func testClosuresByNameIncludesClosuresOfChainedCalls() throws {
+        let functions = visitor.classes.first!.functions
+        XCTAssertEqual(
+            ["output", "completion"],
+            functions[1].closures(named: "handleEvents").flatMap(\.parameters)
+        )
+        XCTAssertEqual(["value"], functions[1].closures(named: "sink").flatMap(\.parameters))
+        XCTAssertEqual(1, functions[3].closures(named: "nested").count)
+    }
+
     func testFindsSelfReferenceInClosurePassedAsArgument() throws {
         let function = visitor.classes.first!.functions[2]
         XCTAssertTrue(function.hasAnyClosureWithSelfReference)
